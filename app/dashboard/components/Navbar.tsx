@@ -6,34 +6,36 @@ import { logoutAction } from "@/app/serverAction/logoutAction";
 
 type NavigationBarProps = {
   companyName: string;
+  userName: string;
 };
 
-export default function NavigationBar({ companyName }: NavigationBarProps) {
+export default function NavigationBar({ companyName, userName }: NavigationBarProps) {
   const pathname = usePathname();
 
   const linkStyle = (href: string) =>
-    `block rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+    `whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition ${
       pathname === href
-        ? "border-l-4 border-violet-600 bg-violet-100/80 font-semibold text-violet-950"
+        ? "bg-violet-100/90 font-semibold text-violet-950 ring-1 ring-violet-500/40"
         : "text-slate-600 hover:bg-violet-50 hover:text-violet-900"
     }`;
 
   return (
-    <aside className="flex min-h-screen w-64 shrink-0 flex-col justify-between border-r-2 border-violet-500 bg-violet-50/40 px-4 py-6">
-      {/* Övre delen: SHIFT-logga + Företagsnamn + Meny */}
-      <div>
-        <div className="mb-8 flex items-center gap-3 px-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-950 text-lg font-black text-white shadow-sm">
+    <header className="sticky top-0 z-20 border-b-2 border-violet-500/80 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-2.5">
+        {/* Vänster: SHIFT-logga + Företagsnamn */}
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-950 text-base font-black text-white shadow-sm">
             S
           </span>
-          <div>
-            <span className="block text-xl font-extrabold tracking-tight text-slate-900">SHIFT</span>
+          <div className="leading-tight">
+            <span className="block text-lg font-extrabold tracking-tight text-slate-900">SHIFT</span>
             <span className="block text-xs font-medium text-violet-700">{companyName}</span>
           </div>
         </div>
 
-        <nav aria-label="Huvudmeny">
-          <ul className="space-y-1.5">
+        {/* Mitten: Meny-länkar */}
+        <nav aria-label="Huvudmeny" className="overflow-x-auto">
+          <ul className="flex items-center gap-1">
             <li>
               <Link href="/dashboard" className={linkStyle("/dashboard")}>
                 Översikt
@@ -66,19 +68,26 @@ export default function NavigationBar({ companyName }: NavigationBarProps) {
             </li>
           </ul>
         </nav>
-      </div>
 
-      {/* Nedre delen av sidbaren: Logga ut */}
-      <div className="border-t border-violet-200/70 pt-4">
-        <form action={logoutAction}>
-          <button
-            type="submit"
-            className="w-full rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-left text-sm font-medium text-slate-700 transition hover:border-violet-400 hover:bg-violet-50 hover:text-violet-900"
-          >
-            Logga ut
-          </button>
-        </form>
+        {/* Höger: Användare + Logga ut */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-600 text-xs font-bold text-white">
+              {userName.charAt(0).toUpperCase()}
+            </div>
+            <span className="text-sm font-semibold text-slate-800">{userName}</span>
+          </div>
+
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="rounded-xl border border-violet-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:border-violet-400 hover:bg-violet-50 hover:text-violet-900"
+            >
+              Logga ut
+            </button>
+          </form>
+        </div>
       </div>
-    </aside>
+    </header>
   );
 }

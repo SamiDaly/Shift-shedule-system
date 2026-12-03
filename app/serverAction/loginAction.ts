@@ -8,8 +8,31 @@ import { Company } from "../models/company/Company.model";
 import { createSession } from "../lib/auth/session";
 import { redirect } from "next/navigation";
 import type { LoginState } from "../types/loginType";
+import { checkRateLimit } from "../lib/auth/rateLimit";
+import { headers } from "next/headers";
 
 export const loginAction = async (_prevState: LoginState, formData: FormData): Promise<LoginState> => {
+  // Count invalid submissions too, so rate-limit before validating the form.
+  const requestHeaders = await headers();
+  const ip =
+    requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    requestHeaders.get("x-real-ip") ??
+    (process.env.NODE_ENV === "development" ? "local-development" : null);
+
+  if (!ip) {
+    return {
+      success: false,
+      message: "Could not verify your connection. Please try again.",
+    };
+  }
+
+  if (!(await checkRateLimit(`login:${ip}`, 5, 15 * 60 * 1000))) {
+    return {
+      success: false,
+      message: "Too many attempts. Please try again later.",
+    };
+  }
+
   const result = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),

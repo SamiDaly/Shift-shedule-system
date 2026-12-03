@@ -1,15 +1,6 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/app/lib/auth/session"; // kontrollera att sökvägen matchar din mapp
-
 export const instant = false;
 
 export default async function DashboardPage() {
-  const session = await getSession();
-
-  if (!session) {
-    redirect("/login");
-  }
-
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">

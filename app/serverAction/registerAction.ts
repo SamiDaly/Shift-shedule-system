@@ -7,10 +7,33 @@ import { User } from "../models/user/User.model";
 import { createSession } from "../lib/auth/session";
 import { redirect } from "next/navigation";
 import type { RegisterState } from "../types/registerTypes";
+import { checkRateLimit } from "../lib/auth/rateLimit";
+import { headers } from "next/headers";
 
 // zod validerar formulärData.
 
 export const registerAction = async (prevState: RegisterState, formData: FormData): Promise<RegisterState> => {
+  // Rate-limit before validation so malformed submissions count too.
+  const requestHeaders = await headers();
+  const ip =
+    requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    requestHeaders.get("x-real-ip") ??
+    (process.env.NODE_ENV === "development" ? "local-development" : null);
+
+  if (!ip) {
+    return {
+      success: false,
+      message: "Kunde inte verifiera din anslutning. Försök igen.",
+    };
+  }
+
+  if (!(await checkRateLimit(`register:${ip}`, 5, 15 * 60 * 1000))) {
+    return {
+      success: false,
+      message: "För många försök. Försök igen senare.",
+    };
+  }
+
   const data = {
     companyName: formData.get("companyName"),
     name: formData.get("name"),
@@ -119,109 +142,5 @@ export const registerAction = async (prevState: RegisterState, formData: FormDat
     } satisfies RegisterState;
   }
 
-  redirect("/login");
-};
-
-/* type CreateCompanyAndAdminInput = {
-  companyName: string;
-  name: string;
-  email: string;
-  passwordHash: string;
-};
-
-const createCompanyAndAdmin = async ({
-  companyName,
-  name,
-  email,
-  passwordHash,
-}: CreateCompanyAndAdminInput) => {
-  const company = await Company.create({ name: companyName });
-
-  try {
-    const user = await User.create({
-      companyId: company._id,
-      name,
-      email,
-      passwordHash,
-      role: "Admin",
-      status: "Active",
-    });
-
-    return {
-      companyId: company._id.toString(),
-      userId: user._id.toString(),
-    };
-  } catch (error) {
-    await Company.findByIdAndDelete(company._id).catch((cleanupError) => {
-      console.error("Failed to clean up company after failed registration:", cleanupError);
-    });
-    throw error;
-  }
-};
-
-export const registerAction = async (
-  _prevState: RegisterState,
-  formData: FormData
-): Promise<RegisterState> => {
-  const parsed = registerSchema.safeParse({
-    companyName: formData.get("companyName"),
-    name: formData.get("name"),
-    email: formData.get("email"),
-    password: formData.get("password"),
-    confirmPassword: formData.get("confirmPassword"),
-  });
-
-  if (!parsed.success) {
-    return {
-      success: false,
-      message: "",
-      errors: parsed.error.flatten().fieldErrors,
-    } satisfies RegisterState;
-  }
-
-  const { companyName, name, email, password } = parsed.data;
-
-  try {
-    await connectDB();
-
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return {
-        success: false,
-        message: "",
-        errors: {
-          email: ["This email address is already registered."],
-        },
-      } satisfies RegisterState;
-    }
-
-    const passwordHash = await hashPassword(password);
-    const { companyId, userId } = await createCompanyAndAdmin({
-      companyName,
-      name,
-      email,
-      passwordHash,
-    });
-
-    await createSession({ userId, companyId });
-  } catch (error) {
-    console.error("Unable to register:", error);
-
-    if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
-      return {
-        success: false,
-        message: "",
-        errors: {
-          email: ["This email address is already registered."],
-        },
-      } satisfies RegisterState;
-    }
-
-    return {
-      success: false,
-      message: "Registration failed. Please try again.",
-    } satisfies RegisterState;
-  }
-
   redirect("/dashboard");
-}; */
+};
